@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licuamatch</title>
+<meta name="claude:search" content="Licuamatch es un juego estilo app de citas donde deslizás tarjetas de licuadoras a la derecha si te gustan y a la izquierda si no. Cada partida elige cinco licuadoras al azar que te devuelven el like y muestran una pantalla de match. Ilustraciones originales de licuadoras con caras y accesorios sobre un fondo color frutilla. También: tinder de licuadoras, swipe, juego de citas de electrodomésticos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e23468,#1d0813);
+  --on:#fff;
+  --card:light-dark(#fff,#2b1220);
+  --ink:light-dark(#24121b,#fbeef3);
+  --soft:light-dark(#6d5560,#c9aab8);
+  --chip:light-dark(#fde3ea,#43192d);
+  --like:#1fc796;
+  --nope:light-dark(#24121b,#fbeef3);
+  --sun:#ffd23f;
+  --shadow:0 18px 40px rgba(40,0,20,.28);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+
+.app{min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:12px 12px 18px}
+header{width:100%;max-width:420px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 12px}
+.logo{display:flex;align-items:center;gap:8px;font-family:Fredoka,sans-serif;font-size:28px;font-weight:700;letter-spacing:-.5px}
+.logo svg{width:34px;height:34px}
+.count{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;white-space:nowrap}
+.count b{color:var(--sun)}
+
+.stage{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stack{position:relative;width:min(92vw,380px);height:clamp(430px,calc(100dvh - 210px),600px)}
+.card{position:absolute;inset:0;background:var(--card);color:var(--ink);border-radius:26px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform;transition:transform .3s ease}
+.card.dragging{transition:none}
+.card:not(.top){pointer-events:none}
+.pic{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:14px 10px 0;min-height:0}
+.pic svg{height:100%;max-height:330px;width:auto;max-width:100%;filter:drop-shadow(0 8px 0 rgba(0,0,0,.08))}
+.info{padding:14px 18px 18px}
+.name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.name h2{font-size:28px}
+.name span{font-size:20px;color:var(--soft);font-weight:600}
+.meta{color:var(--soft);font-size:14px;font-weight:600;margin:2px 0 6px}
+.bio{margin:0 0 10px;font-size:15.5px;line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.stamp{position:absolute;top:26px;padding:4px 12px;border:5px solid;border-radius:12px;font-family:Fredoka,sans-serif;font-weight:700;font-size:34px;letter-spacing:1px;opacity:0;pointer-events:none;background:rgba(255,255,255,.7)}
+.stamp.yes{left:20px;color:var(--like);transform:rotate(-14deg)}
+.stamp.no{right:20px;color:#e23468;transform:rotate(14deg)}
+
+.actions{display:flex;gap:28px;justify-content:center;margin-top:18px}
+.btn{width:70px;height:70px;border-radius:50%;border:0;background:var(--card);box-shadow:0 8px 20px rgba(40,0,20,.3);display:grid;place-items:center;transition:transform .15s}
+.btn:active{transform:scale(.9)}
+.btn svg{width:32px;height:32px}
+.btn:disabled{opacity:.4;cursor:default}
+.hint{font-size:13px;opacity:.8;margin-top:10px;text-align:center}
+
+.end{width:min(94vw,420px);background:var(--card);color:var(--ink);border-radius:26px;box-shadow:var(--shadow);padding:24px 20px;text-align:center}
+.end h2{font-size:32px;margin-bottom:6px}
+.end p{margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:16px 0}
+.mini{border-radius:18px;padding:8px 6px 10px;font-weight:800;font-size:14px;line-height:1.2}
+.mini svg{width:100%;height:96px}
+.missed{font-size:14px;color:var(--soft)}
+.big{background:var(--bg);color:#fff;border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:17px;margin-top:10px;min-height:48px}
+.empty{padding:16px;border:2px dashed var(--chip);border-radius:18px;margin:14px 0;color:var(--soft)}
+
+.overlay{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:rgba(20,4,12,.88);text-align:center;overflow:hidden}
+.overlay.show{display:flex;animation:fade .25s ease}
+.overlay h2{font-size:clamp(44px,12vw,64px);color:var(--sun);font-weight:700;transform:rotate(-4deg)}
+.overlay h2+p{margin:0;font-size:18px}
+.pair{display:flex;align-items:center;justify-content:center;gap:0}
+.av{width:124px;height:124px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.av svg{width:92%;height:92%}
+.av.you{background:#ffd23f;margin-right:-14px;transform:rotate(-6deg)}
+.av.them{transform:rotate(6deg)}
+.bubble{background:#fff;color:#24121b;border-radius:20px 20px 20px 6px;padding:12px 16px;max-width:320px;font-weight:700;font-size:16px}
+.bubble small{display:block;color:#8a6b78;font-weight:600;font-size:13px;margin-bottom:2px}
+.overlay .big{background:#e23468;margin-top:0}
+.fruit{position:absolute;top:-30px;border-radius:50%;pointer-events:none;animation:fall linear forwards}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--card);color:var(--ink);padding:10px 18px;border-radius:999px;box-shadow:var(--shadow);font-weight:700;font-size:14px;opacity:0;transition:.25s;z-index:15;max-width:92vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.about{width:100%;background:var(--card);color:var(--ink)}
+.about div{max-width:760px;margin:0 auto;padding:36px 20px 44px;display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.about h3{font-size:22px;margin-bottom:6px}
+.about p{margin:0;color:var(--soft)}
+.steps{display:grid;gap:8px}
+.steps p{display:flex;gap:10px;align-items:center}
+.steps i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--ink)}
+
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes pop{0%{transform:scale(.4) rotate(-4deg)}70%{transform:scale(1.1) rotate(-4deg)}100%{transform:scale(1) rotate(-4deg)}}
+.overlay.show h2{animation:pop .5s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fruit{display:none}}
+@media (max-height:640px){.btn{width:60px;height:60px}.actions{margin-top:12px}.name h2{font-size:24px}.bio{font-size:14.5px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34s-13-7.5-13-17a7 7 0 0 1 13-3.6A7 7 0 0 1 33 17c0 9.5-13 17-13 17z" fill="#fff"/><path d="M15 13h10l-1.5 11h-7z" fill="#e23468"/><rect x="14" y="10" width="12" height="3" rx="1.5" fill="#e23468"/><rect x="16" y="24" width="8" height="4" rx="1.5" fill="#e23468"/></svg>Licuamatch</div>
+    <div class="count" id="count">Matches <b>0</b> de 5</div>
+  </header>
+  <section class="stage" aria-live="polite">
+    <div class="stack" id="stack"></div>
+    <div class="actions" id="actions">
+      <button class="btn" id="nope" aria-label="No me gusta"><svg viewBox="0 0 32 32"><path d="M8 8l16 16M24 8L8 24" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" style="color:var(--nope)"/></svg></button>
+      <button class="btn" id="like" aria-label="Me gusta"><svg viewBox="0 0 32 32"><path d="M16 28S3 20.5 3 11.5A6.5 6.5 0 0 1 16 8a6.5 6.5 0 0 1 13 3.5C29 20.5 16 28 16 28z" fill="#e23468"/></svg></button>
+    </div>
+    <p class="hint" id="hint">Deslizá la tarjeta, usá los botones o las flechas del teclado.</p>
+  </section>
+</main>
+
+<section class="about">
+  <div>
+    <div>
+      <h3>Cómo se juega</h3>
+      <div class="steps">
+        <p><i>1</i>Hay 20 licuadoras solteras en tu zona.</p>
+        <p><i>2</i>A la derecha si te gusta, a la izquierda si no.</p>
+        <p><i>3</i>En cada partida, 5 al azar te devuelven el like. Las otras te dejan en visto.</p>
+      </div>
+    </div>
+    <div>
+      <h3>Créditos</h3>
+      <p>Las 20 licuadoras son ilustraciones SVG originales dibujadas para esta página, sin marcas reales ni fotos de terceros. Nombres, bios y frases son inventados. Fuentes Fredoka y Nunito, de Google Fonts (licencia SIL Open Font License).</p>
+    </div>
+  </div>
+</section>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <h2 id="mt">¡Es un match!</h2>
+  <p id="mtext"></p>
+  <div class="pair"><div class="av you" id="you"></div><div class="av them" id="them"></div></div>
+  <div class="bubble" id="line"></div>
+  <button class="big" id="keep">Seguir deslizando</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const B = [
+ {n:"Lucía",a:3,w:600,v:5,km:2,bg:"#ffe1e8",body:"#ff6f91",lid:"#2b1a22",liq:"#ff3d6e",lvl:.62,jar:"tall",eyes:"dot",mouth:"smile",acc:"none",cheek:1,
+  bio:"Busco algo serio, nada de licuados de una noche. Si no bancás el ruido a las 7 de la mañana, seguí de largo.",tags:["Vaso de vidrio","Madrugadora"],
+  line:"¿Sos de frutilla? Porque me estás licuando el corazón."},
+ {n:"Turbo Ramón",a:5,w:1500,v:10,km:4,bg:"#dff3ff",body:"#3a3f4b",lid:"#1d8bf1",liq:"#c9a27a",lvl:.75,jar:"square",eyes:"dot",mouth:"teeth",acc:"cap",cheek:0,
+  bio:"Gimnasio, proteína y licuado de banana con avena. Mi motor habla por mí.",tags:["Fitness","Picahielo"],
+  line:"Che, ¿entrenás? Porque me subiste las revoluciones."},
+ {n:"Abuela Coca",a:46,w:300,v:2,km:1,bg:"#fff1d6",body:"#e9dcc4",lid:"#9c5b2e",liq:"#ffb347",lvl:.5,jar:"retro",eyes:"glasses",mouth:"smile",acc:"flower",cheek:1,
+  bio:"Modelo 1980. Sobreviví a tres mudanzas y dos cortes de luz eternos. No me cambies por una nueva.",tags:["Vintage","Indestructible"],
+  line:"Nena, ¿comiste? Te hago un licuado de durazno ya mismo."},
+ {n:"Pulpa Fiction",a:4,w:800,v:6,km:7,bg:"#fff6cc",body:"#2b1a22",lid:"#ffd23f",liq:"#ff5470",lvl:.55,jar:"tall",eyes:"wink",mouth:"smirk",acc:"shades",cheek:0,
+  bio:"Cinéfila. Hago el mejor licuado de frutilla mientras citamos películas. ¿Maratón el viernes?",tags:["Cine","Noctámbula"],
+  line:"Decí la palabra mágica y pongo la licuadora en pausa. O no."},
+ {n:"Hélice Ruiz",a:2,w:1000,v:8,km:3,bg:"#e5fbf3",body:"#20b486",lid:"#15343a",liq:"#9be15d",lvl:.7,jar:"wide",eyes:"dot",mouth:"o",acc:"glasses",cheek:0,
+  bio:"Ingeniera en cuchillas. Te doy vueltas en la cabeza, literal: 20.000 por minuto.",tags:["Nerd","Acero inoxidable"],
+  line:"Calculé la velocidad óptima para enamorarte: nivel 7."},
+ {n:"Smoothie Gómez",a:3,w:700,v:5,km:5,bg:"#eaf7d9",body:"#ffffff",lid:"#5aa74c",liq:"#6cc24a",lvl:.8,jar:"tall",eyes:"happy",mouth:"smile",acc:"flower",cheek:1,
+  bio:"Vegana, yoga a las 6 y kale en todo. Si comés asado igual podemos hablar, no juzgo (tanto).",tags:["Detox","Yoga"],
+  line:"Namasté. ¿Te va un smoothie verde para arrancar?"},
+ {n:"Frappé Martínez",a:6,w:900,v:7,km:6,bg:"#f3e6dc",body:"#6b4226",lid:"#2b1a22",liq:"#a9744f",lvl:.66,jar:"square",eyes:"sleepy",mouth:"smile",acc:"mustache",cheek:0,
+  bio:"Barista de alma. Te hago un frappé y te cambio el día. Busco a alguien con café en grano.",tags:["Café","Hielo picado"],
+  line:"Sin vos mi día es descafeinado."},
+ {n:"Cuchilla Rossi",a:4,w:1200,v:9,km:9,bg:"#ffe6dd",body:"#d7263d",lid:"#2b1a22",liq:"#ff8c42",lvl:.45,jar:"wide",eyes:"dot",mouth:"smirk",acc:"bow",cheek:0,
+  bio:"Directa y sin vueltas. Bueno, con muchas vueltas, soy licuadora.",tags:["Sincera","Potente"],
+  line:"No voy a dar vueltas: me gustás. Ahora sí, a dar vueltas."},
+ {n:"Vasito",a:1,w:250,v:1,km:0.3,bg:"#e8e3ff",body:"#7b61ff",lid:"#ffffff",liq:"#ff9ecd",lvl:.7,jar:"mini",eyes:"dot",mouth:"open",acc:"straw",cheek:1,
+  bio:"Chiquita pero picante. Personal y portátil: me llevás a la oficina y me cargás por USB.",tags:["Portátil","USB-C"],
+  line:"Llevame a pasear, entro en la mochila."},
+ {n:"Doña Pulsadora",a:12,w:400,v:1,km:2,bg:"#ffeccf",body:"#f4a261",lid:"#7a3e1d",liq:"#f6d365",lvl:.5,jar:"retro",eyes:"happy",mouth:"smile",acc:"scarf",cheek:1,
+  bio:"Tengo un solo botón: pulsar. Me gustan las cosas simples y los licuados de mamón.",tags:["Un botón","Clásica"],
+  line:"Apretá el botón y vas a ver lo que es el amor."},
+ {n:"Picahielo Paz",a:3,w:1100,v:6,km:8,bg:"#dcf4ff",body:"#bfe9ff",lid:"#1b6ca8",liq:"#e6f7ff",lvl:.6,jar:"square",eyes:"wink",mouth:"teeth",acc:"none",cheek:0,
+  bio:"Hago hielo frappé para tus tragos del viernes. ¿Fernet con hielo picado? Hablemos.",tags:["Viernes","Hielo picado"],
+  line:"Rompamos el hielo. Literalmente, es lo mío."},
+ {n:"Nube de Banana",a:2,w:500,v:4,km:3,bg:"#fff8c7",body:"#ffe066",lid:"#ffffff",liq:"#fff1a8",lvl:.72,jar:"wide",eyes:"heart",mouth:"smile",acc:"none",cheek:1,
+  bio:"Soñadora, dulce y un poco empalagosa. Mi color favorito es el amarillo pálido.",tags:["Romántica","Dulce"],
+  line:"Contigo hasta el último trocito de banana."},
+ {n:"Vórtice Sosa",a:5,w:2000,v:12,km:15,bg:"#e1e6ff",body:"#1f2a6b",lid:"#00d1b2",liq:"#7f5af0",lvl:.85,jar:"tall",eyes:"dot",mouth:"open",acc:"headphones",cheek:0,
+  bio:"Hice un remolino tan grande que me llamó el Servicio Meteorológico. Ahora tengo un podcast.",tags:["Podcast","2000 W"],
+  line:"Entrá en mi remolino, prometo que se sale (más o menos)."},
+ {n:"Tormenta Tropical",a:3,w:850,v:6,km:11,bg:"#ffe8cc",body:"#ff9f1c",lid:"#2ec4b6",liq:"#ffbf69",lvl:.68,jar:"wide",eyes:"happy",mouth:"open",acc:"shades",cheek:0,
+  bio:"Ananá, mango y maracuyá. Vivo de vacaciones aunque esté en una mesada de Lanús.",tags:["Playa","Tropical"],
+  line:"Esta noche hay tormenta tropical en tu cocina."},
+ {n:"Motorcito Leiva",a:8,w:650,v:3,km:2,bg:"#ececec",body:"#8d99ae",lid:"#2b2d42",liq:"#ef8354",lvl:.4,jar:"square",eyes:"dot",mouth:"teeth",acc:"none",cheek:0,
+  bio:"Ruidoso pero cariñoso. Los vecinos me odian, mi dueño me ama.",tags:["Ruidoso","Fiel"],
+  line:"Perdón el ruido, es que me emocioné."},
+ {n:"Mixi",a:2,w:750,v:5,km:4,bg:"#ffe0f4",body:"#ff70c8",lid:"#ffffff",liq:"#c77dff",lvl:.6,jar:"retro",eyes:"wink",mouth:"smile",acc:"crown",cheek:1,
+  bio:"Influencer de recetas: 40 mil seguidores en Licugram. Sacame la foto de costado, es mi mejor ángulo.",tags:["Influencer","Fotogénica"],
+  line:"¿Te puedo etiquetar en mi próximo licuado?"},
+ {n:"Hielo Antonio",a:4,w:1000,v:7,km:6,bg:"#e3f2fd",body:"#90caf9",lid:"#0d47a1",liq:"#b3e5fc",lvl:.5,jar:"tall",eyes:"sleepy",mouth:"smirk",acc:"scarf",cheek:0,
+  bio:"Frío al principio, después se me calienta el motor. Paciencia.",tags:["Tímido","Invierno"],
+  line:"Ya me estoy derritiendo y recién empezamos."},
+ {n:"Licuani",a:3,w:950,v:6,km:12,bg:"#e6f4ea",body:"#ffffff",lid:"#c62828",liq:"#e53935",lvl:.58,jar:"retro",eyes:"dot",mouth:"smile",acc:"mustache",cheek:0,
+  bio:"Diseño italiano, vaso de cristal soplado. Sólo licúo frutas de estación, ovviamente.",tags:["Elegante","De estación"],
+  line:"Mamma mia, che bella cocina tenés."},
+ {n:"Don Batido",a:9,w:700,v:4,km:5,bg:"#efe7ff",body:"#2b1a22",lid:"#2b1a22",liq:"#ffcf99",lvl:.55,jar:"wide",eyes:"dot",mouth:"smile",acc:"tophat",cheek:0,
+  bio:"Un clásico de traje. Te invito un licuado de durazno en un bar de San Telmo.",tags:["Caballero","Tango"],
+  line:"¿Me concedés esta pulsación?"},
+ {n:"Sopa Crema Sánchez",a:2,w:1400,v:8,km:7,bg:"#fff0e0",body:"#e76f51",lid:"#264653",liq:"#f4a261",lvl:.65,jar:"square",eyes:"happy",mouth:"o",acc:"bow",cheek:1,
+  bio:"También hago sopas calientes. Soy multifacética, como mi ex, la procesadora.",tags:["Calefacción","Multiuso"],
+  line:"En invierno te caliento la sopa. Y el corazón."}
+];
+const NOLIKE=["Like enviado. Está licuando, ya te va a contestar (o no).","Le gustaste, pero está en una relación con un mixer.","Te dejó en visto. Clásico de licuadora.","Like enviado. Está en modo pulsar.","Le diste like. Está muy ocupada triturando hielo."];
+
+const K="#2b1a22";
+const JARS={
+ tall:{t:45,p:"M58 45 L142 45 L128 178 L72 178 Z",ey:112,h:1},
+ wide:{t:62,p:"M48 62 L152 62 L136 178 L64 178 Z",ey:118,h:1},
+ square:{t:52,p:"M60 60 Q60 52 68 52 L132 52 Q140 52 140 60 L140 178 L60 178 Z",ey:112,h:1},
+ mini:{t:92,p:"M74 92 L126 92 L121 178 L79 178 Z",ey:134,h:0},
+ retro:{t:52,p:"M70 52 Q52 112 72 178 L128 178 Q148 112 130 52 Z",ey:114,h:0}
+};
+function jarX(j){const m=j.p.match(/M(\d+) (\d+) L(\d+)/)||j.p.match(/M(\d+) (\d+)/);return j==JARS.square?[60,140]:j==JARS.retro?[66,134]:[+m[1],+m[3]]}
+function eyes(t,y){
+ const L=85,R=115,dot=x=>`<circle cx="${x}" cy="${y}" r="7" fill="${K}"/><circle cx="${x+2.5}" cy="${y-2.5}" r="2.2" fill="#fff"/>`;
+ if(t=="happy")return `<path d="M${L-8} ${y+3} Q${L} ${y-8} ${L+8} ${y+3}M${R-8} ${y+3} Q${R} ${y-8} ${R+8} ${y+3}" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ if(t=="wink")return dot(L)+`<path d="M${R-8} ${y} Q${R} ${y+6} ${R+8} ${y}" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ if(t=="sleepy")return `<path d="M${L-8} ${y} L${L+8} ${y}M${R-8} ${y} L${R+8} ${y}" stroke="${K}" stroke-width="4" stroke-linecap="round"/><path d="M${L-7} ${y} Q${L} ${y+7} ${L+7} ${y}M${R-7} ${y} Q${R} ${y+7} ${R+7} ${y}" fill="${K}"/>`;
+ if(t=="heart"){const h=x=>`<path d="M${x} ${y+7} C${x-12} ${y-1} ${x-6} ${y-10} ${x} ${y-4} C${x+6} ${y-10} ${x+12} ${y-1} ${x} ${y+7}Z" fill="#e23468"/>`;return h(L)+h(R)}
+ if(t=="glasses")return dot(L)+dot(R)+`<circle cx="${L}" cy="${y}" r="12" fill="none" stroke="${K}" stroke-width="3.5"/><circle cx="${R}" cy="${y}" r="12" fill="none" stroke="${K}" stroke-width="3.5"/><path d="M${L+12} ${y} L${R-12} ${y}" stroke="${K}" stroke-width="3.5"/>`;
+ return dot(L)+dot(R);
+}
+function mouth(t,y){
+ const s=`stroke="${K}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;
+ if(t=="open")return `<path d="M88 ${y} Q100 ${y+22} 112 ${y} Z" fill="${K}" ${s}/><path d="M93 ${y+8} Q100 ${y+4} 107 ${y+8} Q100 ${y+15} 93 ${y+8}Z" fill="#ff7a9c"/>`;
+ if(t=="smirk")return `<path d="M88 ${y+4} Q102 ${y+10} 112 ${y-2}" fill="none" ${s}/>`;
+ if(t=="o")return `<ellipse cx="100" cy="${y+5}" rx="6" ry="7" fill="${K}"/>`;
+ if(t=="teeth")return `<path d="M86 ${y} L114 ${y} Q112 ${y+14} 100 ${y+14} Q88 ${y+14} 86 ${y}Z" fill="#fff" ${s}/><path d="M86 ${y+5} L114 ${y+5}" stroke="${K}" stroke-width="2"/>`;
+ return `<path d="M88 ${y} Q100 ${y+13} 112 ${y}" fill="none" ${s}/>`;
+}
+function acc(t,j,b){
+ const s=`stroke="${K}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`,ey=j.ey,t0=j.t-14;
+ switch(t){
+  case"shades":return `<path d="M70 ${ey-9} H96 V${ey+3} Q96 ${ey+12} 86 ${ey+12} H80 Q70 ${ey+12} 70 ${ey+2}Z M104 ${ey-9} H130 V${ey+2} Q130 ${ey+12} 120 ${ey+12} H114 Q104 ${ey+12} 104 ${ey+3}Z" fill="${K}"/><path d="M96 ${ey-6} H104" ${s}/><path d="M76 ${ey-5} L82 ${ey-5}" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+  case"glasses":return `<rect x="70" y="${ey-11}" width="26" height="22" rx="6" fill="rgba(255,255,255,.25)" ${s}/><rect x="104" y="${ey-11}" width="26" height="22" rx="6" fill="rgba(255,255,255,.25)" ${s}/><path d="M96 ${ey-2} H104" ${s}/>`;
+  case"mustache":return `<path d="M100 ${ey+15} C92 ${ey+8} 80 ${ey+10} 76 ${ey+20} C84 ${ey+16} 92 ${ey+22} 100 ${ey+18} C108 ${ey+22} 116 ${ey+16} 124 ${ey+20} C120 ${ey+10} 108 ${ey+8} 100 ${ey+15}Z" fill="${K}"/>`;
+  case"bow":return `<path d="M100 186 L80 176 L80 198 Z M100 186 L120 176 L120 198 Z" fill="#e23468" ${s}/><circle cx="100" cy="186" r="5" fill="#e23468" ${s}/>`;
+  case"scarf":return `<path d="M60 176 Q100 192 140 176 L140 190 Q100 204 60 190Z" fill="#e23468" ${s}/><path d="M118 192 L126 216 L112 214 Z" fill="#e23468" ${s}/>`;
+  case"tophat":return `<path d="M68 ${t0} H132" ${s}/><rect x="80" y="${t0-38}" width="40" height="38" rx="3" fill="${K}"/><rect x="80" y="${t0-14}" width="40" height="7" fill="#e23468"/><path d="M64 ${t0} H136" stroke="${K}" stroke-width="6" stroke-linecap="round"/>`;
+  case"cap":return `<path d="M72 ${t0+2} Q72 ${t0-28} 100 ${t0-28} Q128 ${t0-28} 128 ${t0+2}Z" fill="#e23468" ${s}/><path d="M126 ${t0} Q150 ${t0-2} 156 ${t0+6} L124 ${t0+6}Z" fill="#e23468" ${s}/><circle cx="100" cy="${t0-28}" r="3.5" fill="${K}"/>`;
+  case"crown":return `<path d="M76 ${t0+1} L72 ${t0-26} L88 ${t0-12} L100 ${t0-32} L112 ${t0-12} L128 ${t0-26} L124 ${t0+1}Z" fill="#ffd23f" ${s}/><circle cx="100" cy="${t0-10}" r="4" fill="#e23468"/>`;
+  case"flower":return `<g transform="translate(${b.jar=="mini"?126:136} ${t0-2})">${[0,72,144,216,288].map(r=>`<ellipse rx="7" ry="11" cy="-10" transform="rotate(${r})" fill="#fff" stroke="${K}" stroke-width="3"/>`).join("")}<circle r="6" fill="#ffd23f" stroke="${K}" stroke-width="3"/></g>`;
+  case"headphones":return `<path d="M54 ${ey} Q54 ${t0-34} 100 ${t0-34} Q146 ${t0-34} 146 ${ey}" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round"/><rect x="42" y="${ey-16}" width="18" height="32" rx="8" fill="#00d1b2" ${s}/><rect x="140" y="${ey-16}" width="18" height="32" rx="8" fill="#00d1b2" ${s}/>`;
+  case"straw":return `<path d="M108 ${t0+2} L118 ${t0-30} L134 ${t0-36}" fill="none" stroke="${K}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 ${t0+2} L118 ${t0-30} L134 ${t0-36}" fill="none" stroke="#ff3d6e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ }
+ return "";
+}
+function svg(b,id){
+ const j=JARS[b.jar],[x1,x2]=jarX(j),c="c"+id,top=j.t,ly=top+(178-top)*(1-b.lvl),s=`stroke="${K}" stroke-width="4" stroke-linejoin="round"`;
+ const nb=Math.min(b.v,3),btn=Array.from({length:nb},(_,i)=>`<circle cx="${100+(i-(nb-1)/2)*24}" cy="222" r="7" fill="${i?"#fff":"#ff3d6e"}" ${s}/>`).join("");
+ return `<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustración de ${b.n}">
+ <defs><clipPath id="${c}"><path d="${j.p}"/></clipPath></defs>
+ <ellipse cx="100" cy="250" rx="66" ry="7" fill="rgba(0,0,0,.12)"/>
+ ${j.h?`<path d="M${x2-4} ${top+22} Q${x2+28} ${top+28} ${x2+20} ${top+70} Q${x2+14} ${top+96} ${x2-14} ${top+98}" fill="none" stroke="${K}" stroke-width="12" stroke-linecap="round"/><path d="M${x2-4} ${top+22} Q${x2+28} ${top+28} ${x2+20} ${top+70} Q${x2+14} ${top+96} ${x2-14} ${top+98}" fill="none" stroke="${b.body}" stroke-width="5" stroke-linecap="round"/>`:""}
+ <g clip-path="url(#${c})">
+  <rect x="40" y="30" width="120" height="160" fill="#fff" opacity=".55"/>
+  <path d="M30 ${ly} Q55 ${ly-7} 80 ${ly} T130 ${ly} T180 ${ly} V190 H30Z" fill="${b.liq}"/>
+  <circle cx="80" cy="${ly+18}" r="3" fill="#fff" opacity=".6"/><circle cx="118" cy="${ly+34}" r="4" fill="#fff" opacity=".5"/><circle cx="96" cy="${(ly+178)/2+10}" r="2.5" fill="#fff" opacity=".6"/>
+  <path d="M84 172 L116 166 M84 166 L116 172" stroke="#9aa3ad" stroke-width="4" stroke-linecap="round"/>
+  <path d="M${x1+14} ${top+14} L${x1+20} ${top+70}" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+ </g>
+ <path d="${j.p}" fill="none" ${s}/>
+ <rect x="${x1-5}" y="${top-14}" width="${x2-x1+10}" height="16" rx="7" fill="${b.lid}" ${s}/>
+ <rect x="92" y="${top-22}" width="16" height="9" rx="3" fill="${b.lid}" ${s}/>
+ <rect x="64" y="174" width="72" height="16" rx="4" fill="${b.body}" ${s}/>
+ <path d="M48 190 H152 Q158 190 157 197 L152 240 Q151 246 144 246 H56 Q49 246 48 240 L43 197 Q42 190 48 190Z" fill="${b.body}" ${s}/>
+ <path d="M52 232 H148" stroke="rgba(0,0,0,.15)" stroke-width="6" stroke-linecap="round"/>
+ ${btn}
+ ${b.acc=="shades"?"":eyes(b.eyes,j.ey)}
+ ${b.cheek?`<ellipse cx="74" cy="${j.ey+14}" rx="7" ry="4.5" fill="#ff7a9c" opacity=".7"/><ellipse cx="126" cy="${j.ey+14}" rx="7" ry="4.5" fill="#ff7a9c" opacity=".7"/>`:""}
+ ${mouth(b.mouth,j.ey+22)}
+ ${acc(b.acc,j,b)}
+</svg>`;
+}
+const you=`<svg viewBox="0 0 100 100"><circle cx="50" cy="40" r="20" fill="#2b1a22"/><path d="M14 96 Q16 64 50 64 Q84 64 86 96Z" fill="#2b1a22"/><circle cx="43" cy="38" r="3" fill="#ffd23f"/><circle cx="57" cy="38" r="3" fill="#ffd23f"/><path d="M42 47 Q50 53 58 47" stroke="#ffd23f" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+
+const $=i=>document.getElementById(i);
+const stack=$("stack"),count=$("count"),toast=$("toast"),ov=$("overlay");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const r=Math.random()*(i+1)|0;[a[i],a[r]]=[a[r],a[i]]}return a};
+let S;
+function fresh(){const idx=B.map((_,i)=>i);return {order:shuffle(idx),match:shuffle(idx).slice(0,5),pos:0,liked:[],noped:[]}}
+
+function card(i,depth){
+ const b=B[i];
+ return `<article class="card${depth?"":" top"}" data-i="${i}" style="transform:translateY(${depth*14}px) scale(${1-depth*.05});z-index:${10-depth}" ${depth?'aria-hidden="true"':""}>
+  <div class="pic" style="background:${b.bg}">${svg(b,"k"+i)}<div class="stamp yes">ME LICÚA</div><div class="stamp no">PASO</div></div>
+  <div class="info"><div class="name"><h2>${b.n}</h2><span>${b.a} ${b.a==1?"año":"años"}</span></div>
+  <div class="meta">A ${String(b.km).replace(".",",")} km de tu cocina · ${b.w} W · ${b.v} ${b.v==1?"velocidad":"velocidades"}</div>
+  <p class="bio">${b.bio}</p><div class="tags">${b.tags.map(t=>`<span>${t}</span>`).join("")}</div></div></article>`;
+}
+function render(){
+ const got=S.liked.filter(i=>S.match.includes(i)).length;
+ count.innerHTML=`Matches <b>${got}</b> de 5`;
+ const left=S.order.slice(S.pos,S.pos+3);
+ const done=!left.length;
+ $("actions").hidden=done;$("hint").hidden=done;
+ if(done){showEnd();return}
+ stack.className="stack";
+ stack.innerHTML=left.map((i,d)=>card(i,d)).reverse().join("");
+ bind(stack.querySelector(".top"));
+}
+function showEnd(){
+ const m=S.liked.filter(i=>S.match.includes(i)),miss=S.noped.filter(i=>S.match.includes(i));
+ stack.className="";
+ stack.innerHTML=`<div class="end"><h2>No quedan más licuadoras cerca tuyo</h2>
+  <p>Hiciste <b>${m.length} de 5</b> matches posibles.</p>
+  ${m.length?`<div class="grid">${m.map(i=>`<div class="mini" style="background:${B[i].bg};color:#24121b">${svg(B[i],"e"+i)}${B[i].n}</div>`).join("")}</div>`:`<p class="empty">Ningún match esta vez. Tu cocina sigue soltera.</p>`}
+  ${miss.length?`<p class="missed">Se te escaparon: ${miss.map(i=>B[i].n).join(", ")}. Ellas sí te querían.</p>`:""}
+  <button class="big" id="again">Jugar de nuevo</button></div>`;
+ $("again").onclick=()=>{S=fresh();render();save()};
+}
+function save(){}
+let tt;
+function say(t){toast.textContent=t;toast.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove("show"),2600)}
+
+function decide(el,dir){
+ if(!el||el.dataset.gone)return;
+ el.dataset.gone=1;
+ const i=+el.dataset.i;
+ el.classList.remove("dragging");
+ el.style.transition="transform .38s ease-in";
+ el.style.transform=`translate(${dir*150}vw,40px) rotate(${dir*30}deg)`;
+ el.querySelector(dir>0?".yes":".no").style.opacity=1;
+ (dir>0?S.liked:S.noped).push(i);S.pos++;save();
+ setTimeout(()=>{
+  render();
+  if(dir>0){S.match.includes(i)?match(i):say(NOLIKE[Math.random()*NOLIKE.length|0])}
+ },300);
+}
+function bind(el){
+ if(!el)return;
+ let x0=0,y0=0,dx=0,dy=0,t0=0,on=false;
+ const yes=el.querySelector(".yes"),no=el.querySelector(".no");
+ el.addEventListener("pointerdown",e=>{on=true;x0=e.clientX;y0=e.clientY;dx=dy=0;t0=Date.now();el.setPointerCapture(e.pointerId);el.classList.add("dragging")});
+ el.addEventListener("pointermove",e=>{if(!on)return;dx=e.clientX-x0;dy=e.clientY-y0;
+  el.style.transform=`translate(${dx}px,${dy*.4}px) rotate(${dx*.06}deg)`;
+  yes.style.opacity=Math.max(0,Math.min(1,dx/90));no.style.opacity=Math.max(0,Math.min(1,-dx/90))});
+ const up=()=>{if(!on)return;on=false;
+  const v=Math.abs(dx)/Math.max(1,Date.now()-t0);
+  if(Math.abs(dx)>100||(v>.6&&Math.abs(dx)>40))decide(el,dx>0?1:-1);
+  else{el.classList.remove("dragging");el.style.transform="";yes.style.opacity=0;no.style.opacity=0}};
+ el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+}
+function match(i){
+ const b=B[i];
+ $("mtext").textContent=`A ${b.n} también le gustaste.`;
+ $("you").innerHTML=you;
+ $("them").style.background=b.bg;$("them").innerHTML=svg(b,"m"+i);
+ $("line").innerHTML=`<small>${b.n} te escribió:</small>`;
+ $("line").append(b.line);
+ ov.querySelectorAll(".fruit").forEach(f=>f.remove());
+ const cols=["#ff3d6e","#ffd23f","#1fc796","#ff9f1c","#c77dff","#9be15d"];
+ for(let k=0;k<36;k++){const f=document.createElement("i");f.className="fruit";const z=8+Math.random()*16;
+  f.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;background:${cols[k%6]};animation-duration:${2+Math.random()*2.5}s;animation-delay:${Math.random()*.8}s;border:3px solid rgba(255,255,255,.6)`;ov.append(f)}
+ ov.classList.add("show");$("keep").focus();
+}
+$("keep").onclick=()=>ov.classList.remove("show");
+$("like").onclick=()=>decide(stack.querySelector(".top"),1);
+$("nope").onclick=()=>decide(stack.querySelector(".top"),-1);
+addEventListener("keydown",e=>{
+ if(ov.classList.contains("show")){if(e.key=="Escape"||e.key=="Enter"){e.preventDefault();ov.classList.remove("show")}return}
+ if(e.key=="ArrowRight")decide(stack.querySelector(".top"),1);
+ if(e.key=="ArrowLeft")decide(stack.querySelector(".top"),-1);
+});
+
+const hot=window.claude?.hot;
+const start=d=>{S=d&&Array.isArray(d.order)&&d.order.length==B.length?d:fresh();render()};
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
